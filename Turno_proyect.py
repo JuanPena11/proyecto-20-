@@ -43,7 +43,19 @@ def ver_turnos(turnos):
         print(f"{i}. {t['nombre']} - {t['fecha']} {t['hora']}")
     print()
 
-
+# Eliminar turno
+def eliminar_turno(turnos):
+    ver_turnos(turnos)
+    try:
+        num = int(input("Número a eliminar: "))
+        if 1 <= num <= len(turnos):
+            turnos.pop(num - 1)
+            guardar_turnos(turnos)
+            print("Turno eliminado.\n")
+        else:
+            print("Número inválido.\n")
+    except:
+        print("Error.\n")
 
 # Menú
 def menu():
