@@ -73,9 +73,7 @@ root = tk.Tk()
 root.title("Sistema de Turnos")
 root.geometry("400x450")
 
-tk.Label(root, text="Nombre").pack()
-entry_nombre = tk.Entry(root)
-entry_nombre.pack()
+
 
 tk.Label(root, text="Fecha (YYYY-MM-DD)").pack()
 entry_fecha = tk.Entry(root)
