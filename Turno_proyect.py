@@ -1,84 +1,96 @@
-# sistema_turnos
+import tkinter as tk
+from tkinter import messagebox
+import sqlite3
 
-import json
-import os
+# Base de datos
+conn = sqlite3.connect("turnos.db")
+cursor = conn.cursor()
 
-ARCHIVO = "turnos.json"
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS turnos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT,
+    fecha TEXT,
+    hora TEXT
+)
+""")
+conn.commit()
 
-# Cargar datos
-def cargar_turnos():
-    if os.path.exists(ARCHIVO):
-        with open(ARCHIVO, "r") as f:
-            return json.load(f)
-    return []
+# Funciones
+def turno_existe(fecha, hora):
+    cursor.execute("SELECT * FROM turnos WHERE fecha=? AND hora=?", (fecha, hora))
+    return cursor.fetchone()
 
-# Guardar datos
-def guardar_turnos(turnos):
-    with open(ARCHIVO, "w") as f:
-        json.dump(turnos, f, indent=4)
+def agregar_turno():
+    nombre = entry_nombre.get()
+    fecha = entry_fecha.get()
+    hora = entry_hora.get()
 
-# Agregar turno
-def agregar_turno(turnos):
-    nombre = input("Nombre: ")
-    fecha = input("Fecha (YYYY-MM-DD): ")
-    hora = input("Hora (HH:MM): ")
-
-    turno = {
-        "nombre": nombre,
-        "fecha": fecha,
-        "hora": hora
-    }
-
-    turnos.append(turno)
-    guardar_turnos(turnos)
-    print("Turno guardado.\n")
-
-# Ver turnos
-def ver_turnos(turnos):
-    if not turnos:
-        print("No hay turnos.\n")
+    if not nombre or not fecha or not hora:
+        messagebox.showwarning("Error", "Todos los campos son obligatorios")
         return
 
-    for i, t in enumerate(turnos, 1):
-        print(f"{i}. {t['nombre']} - {t['fecha']} {t['hora']}")
-    print()
+    if turno_existe(fecha, hora):
+        messagebox.showwarning("Error", "Ese horario ya está ocupado")
+        return
 
-# Eliminar turno
-def eliminar_turno(turnos):
-    ver_turnos(turnos)
-    try:
-        num = int(input("Número a eliminar: "))
-        if 1 <= num <= len(turnos):
-            turnos.pop(num - 1)
-            guardar_turnos(turnos)
-            print("Turno eliminado.\n")
-        else:
-            print("Número inválido.\n")
-    except:
-        print("Error.\n")
+    cursor.execute("INSERT INTO turnos (nombre, fecha, hora) VALUES (?, ?, ?)", (nombre, fecha, hora))
+    conn.commit()
 
-# Menú
-def menu():
-    turnos = cargar_turnos()
+    messagebox.showinfo("Éxito", "Turno agregado")
+    limpiar()
+    mostrar_turnos()
 
-    while True:
-        print("=== SISTEMA DE TURNOS ===")
-        print("1. Agregar")
-        print("2. Ver")
-        print("3. Eliminar")
-        print("4. Salir")
+def mostrar_turnos():
+    lista.delete(0, tk.END)
+    cursor.execute("SELECT * FROM turnos ORDER BY fecha, hora")
+    for t in cursor.fetchall():
+        lista.insert(tk.END, f"{t[1]} - {t[2]} {t[3]}")
 
-        op = input("Opción: ")
+def eliminar_turno():
+    seleccion = lista.curselection()
+    if not seleccion:
+        messagebox.showwarning("Error", "Seleccione un turno")
+        return
 
-        if op == "1":
-            agregar_turno(turnos)
-        elif op == "2":
-            ver_turnos(turnos)
-        elif op == "3":
-            eliminar_turno(turnos)
-        elif op == "4":
-            break
-        else:
-            print("Opción inválida\n")
+    index = seleccion[0]
+    cursor.execute("SELECT id FROM turnos ORDER BY fecha, hora")
+    ids = cursor.fetchall()
 
-menu()
+    cursor.execute("DELETE FROM turnos WHERE id=?", (ids[index][0],))
+    conn.commit()
+
+    mostrar_turnos()
+    messagebox.showinfo("Eliminado", "Turno eliminado")
+
+def limpiar():
+    entry_nombre.delete(0, tk.END)
+    entry_fecha.delete(0, tk.END)
+    entry_hora.delete(0, tk.END)
+
+# Interfaz
+root = tk.Tk()
+root.title("Sistema de Turnos")
+root.geometry("400x450")
+
+tk.Label(root, text="Nombre").pack()
+entry_nombre = tk.Entry(root)
+entry_nombre.pack()
+
+tk.Label(root, text="Fecha (YYYY-MM-DD)").pack()
+entry_fecha = tk.Entry(root)
+entry_fecha.pack()
+
+tk.Label(root, text="Hora (HH:MM)").pack()
+entry_hora = tk.Entry(root)
+entry_hora.pack()
+
+tk.Button(root, text="Agregar Turno", command=agregar_turno).pack(pady=5)
+tk.Button(root, text="Eliminar Turno", command=eliminar_turno).pack(pady=5)
+
+lista = tk.Listbox(root)
+lista.pack(fill=tk.BOTH, expand=True)
+
+mostrar_turnos()
+
+root.mainloop()
